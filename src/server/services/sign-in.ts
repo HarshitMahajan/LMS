@@ -2,6 +2,7 @@
 import type { Account, LinkPreview, Me } from "@/domain/contracts";
 import { STAFF_ROLES, UNKNOWN_ADDRESS, authenticate, createAuthSession, hashToken, isNamedPublisher } from "../auth";
 import { emailConfigured, sendEmail } from "../email";
+import { canSwitchRole } from "../demo";
 import { HttpError } from "../errors";
 import { checkPassword, dummyHash, hashSecret, verifySecret, type SecretKind } from "../passwords";
 import { getRepository } from "../store";
@@ -97,7 +98,7 @@ const NOBODY = "none";
 export async function start(db: Database, user: UserRecord, method: AuthSession["method"], previousToken: string | null): Promise<SignedIn> {
   await db.scope(user.schoolId);
   const [token, dto, home] = await Promise.all([createAuthSession(db, user, method, previousToken), userDto(db, user), school(db, user.schoolId)]);
-  return { token, me: { user: dto, schoolName: home.name } };
+  return { token, me: { user: dto, schoolName: home.name, demo: canSwitchRole(user) } };
 }
 
 /** Runs the same steps whether or not the account exists. The slow hash check happens between two short transactions. */

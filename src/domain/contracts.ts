@@ -19,7 +19,8 @@ export const userSchema = z.object({
   id: z.string(), name: z.string(), role: z.enum(ROLES), email: z.string().optional(), grade: z.number().optional(),
   schoolId: z.string(), classIds: z.array(z.string()), active: z.boolean(),
 });
-export const meSchema = z.object({ user: userSchema, schoolName: z.string() });
+/** `demo`: this is the synthetic school with demo sign-in on, so the person may switch to another role. */
+export const meSchema = z.object({ user: userSchema, schoolName: z.string(), demo: z.boolean() });
 
 export const skillRefSchema = z.object({ id: z.string(), title: z.string(), standard: z.string(), grade: z.number(), strand: z.string() });
 

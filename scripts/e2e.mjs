@@ -6,7 +6,7 @@ const PORT = process.env.E2E_PORT ?? "3217";
 const BASE = `http://localhost:${PORT}`;
 mkdirSync("tests/e2e/shots", { recursive: true });
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", PORT], {
-  env: { ...process.env, DATA_STORE: "memory", DEMO_MODE: "true" }, stdio: ["ignore", "ignore", "inherit"],
+  env: { ...process.env, DATA_STORE: "memory", DEMO_MODE: "true", DEMO_ACCOUNT_EMAIL: "owner@demo.example", DEMO_ACCOUNT_PASSWORD: "test" }, stdio: ["ignore", "ignore", "inherit"],
 });
 let failed = false;
 try {
@@ -16,7 +16,7 @@ try {
     if (!up) await new Promise((done) => setTimeout(done, 500));
   }
   if (!up) throw new Error("The app did not start. Run npm run build first.");
-  for (const name of process.argv.slice(2).length ? process.argv.slice(2) : ["crawl", "journey", "flows", "authoring", "saves"]) {
+  for (const name of process.argv.slice(2).length ? process.argv.slice(2) : ["crawl", "journey", "flows", "authoring", "account", "saves"]) {
     console.log(`\n== ${name}`);
     if (spawnSync(process.execPath, [`tests/e2e/${name}.mjs`], { stdio: "inherit", env: { ...process.env, E2E_BASE: BASE } }).status) failed = true;
   }

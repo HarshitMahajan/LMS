@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut01, Menu02 } from "@untitledui/icons";
 import { ButtonUtility } from "@/components/base/buttons/button-utility";
+import { NativeSelect } from "@/components/base/select/select-native";
 import { Logo } from "@/components/shell/logo";
 import { Slideout } from "@/components/ui/overlay";
 import { ErrorState, Loading } from "@/components/ui/states";
@@ -44,24 +45,58 @@ function Nav({ items, pathname, onNavigate }: { items: NavItem[]; pathname: stri
   );
 }
 
+const VIEWS: { value: Role; label: string }[] = [
+  { value: "student", label: "Student" }, { value: "teacher", label: "Teacher" }, { value: "school_admin", label: "School admin" },
+  { value: "curriculum", label: "Curriculum staff" }, { value: "safety", label: "Safety staff" },
+];
+
+/** Demo school only: opens the product as the first synthetic person with another role. */
+function RoleSwitch({ role }: { role: Role }) {
+  const [target, setTarget] = useState(role);
+  const [failure, setFailure] = useState("");
+  async function change(next: Role) {
+    setTarget(next);
+    setFailure("");
+    try {
+      const person = (await api.demoUsers()).find((user) => user.active && user.role === next);
+      if (!person) throw new Error("No demo person has that role. Reset the demo data.");
+      await api.demoLogin(person.id);
+      // A full page load, so nothing fetched as the previous person stays around.
+      window.location.assign(homeFor(next));
+    } catch (e) {
+      setFailure(e instanceof Error ? e.message : "Could not switch.");
+      setTarget(role);
+    }
+  }
+  return (
+    <div>
+      <NativeSelect label="View as" size="sm" value={target} options={VIEWS} disabled={target !== role} onChange={(e) => void change(e.target.value as Role)} />
+      <p role="alert" className="text-sm text-error-primary">{failure}</p>
+    </div>
+  );
+}
+
 function Account({ me }: { me: Me }) {
   const router = useRouter();
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-secondary pt-4">
-      <Link href="/account" className="min-w-0 rounded-md outline-brand focus-visible:outline-2">
-        <span className="sr-only">Account: </span>
-        <span className="block truncate text-sm font-semibold text-primary">{me.user.name}</span>
-        <span className="block truncate text-sm text-tertiary">{me.schoolName}</span>
-      </Link>
-      <ButtonUtility
-        icon={LogOut01}
-        color="tertiary"
-        tooltip="Sign out"
-        onClick={async () => {
-          await api.logout();
-          router.push("/sign-in");
-        }}
-      />
+    <div className="flex flex-col gap-4 border-t border-secondary pt-4">
+      {me.demo && <RoleSwitch role={me.user.role} />}
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/account" className="min-w-0 rounded-md outline-brand focus-visible:outline-2">
+          <span className="sr-only">Account: </span>
+          <span className="block truncate text-sm font-semibold text-primary">{me.user.name}</span>
+          <span className="block truncate text-sm text-tertiary">{me.schoolName}</span>
+        </Link>
+        <ButtonUtility
+          icon={LogOut01}
+          color="tertiary"
+          tooltip="Sign out"
+          onClick={async () => {
+            await api.logout();
+            router.push("/sign-in");
+          }}
+        />
+      </div>
     </div>
   );
 }

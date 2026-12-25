@@ -1,9 +1,11 @@
 /** Whether demo sign-in may work here. In production it needs DEMO_MODE and a database that holds no school but the demo one. */
+import { createHash, timingSafeEqual } from "node:crypto";
 import { demoEnabled, setDemoClear } from "./auth";
 import { HttpError } from "./errors";
 import { logError } from "./log";
 import { getRepository } from "./store";
 import { DEMO_SCHOOL_ID } from "./store/seed";
+import type { UserRecord } from "./store/types";
 
 const RECHECK_MS = 10_000;
 let checkedAt = 0;
@@ -25,4 +27,20 @@ export async function refreshDemo(force = false): Promise<void> {
 export async function requireDemo(): Promise<void> {
   await refreshDemo(true);
   if (!demoEnabled()) throw new HttpError(403, "Demo sign-in is turned off on this deployment.");
+}
+
+export const canSwitchRole = (user: Pick<UserRecord, "schoolId">) => demoEnabled() && user.schoolId === DEMO_SCHOOL_ID;
+
+const digest = (value: string) => createHash("sha256").update(value).digest();
+
+/**
+ * One shared sign-in for the demo school, from DEMO_ACCOUNT_EMAIL and DEMO_ACCOUNT_PASSWORD. It is a setting and not a stored
+ * account, so a demo reset keeps it, and it stops working together with demo sign-in once the database holds a real school.
+ */
+export async function isDemoAccount(email: string, password: string): Promise<boolean> {
+  const wanted = { email: process.env.DEMO_ACCOUNT_EMAIL?.trim().toLowerCase(), password: process.env.DEMO_ACCOUNT_PASSWORD };
+  if (!wanted.email || !wanted.password || email.trim().toLowerCase() !== wanted.email) return false;
+  if (!timingSafeEqual(digest(password), digest(wanted.password))) return false;
+  await refreshDemo(true);
+  return demoEnabled();
 }
