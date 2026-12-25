@@ -73,11 +73,15 @@ Every setting is explained in [.env.example](.env.example). The main ones:
 
 Never set `DEMO_MODE=true` on a deployment that holds real learner data.
 
+## Deploy on Vercel and Neon
+
+See [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Set up a real school
 
 1. `npm run school:create -- --school "Name" --timezone America/Chicago --admin-name "Full Name" --admin-email "name@school.org"` prints a one-time invite link.
 2. The admin sets a password, then follows the setup screen: staff invites, classes, roster import, student sign-in cards.
-3. Staff sign in with a password or Google. Students sign in with a class code, school student ID and 6-digit PIN.
+3. Staff sign in with their work email and a password. Students sign in with a class code, school student ID and 6-digit PIN.
 
 `npm run staff:link` makes a link for safety staff and publishers, who cannot be reset by a school admin.
 
@@ -107,6 +111,7 @@ npm run build && npm run test:e2e   # needs Google Chrome: every screen, full jo
 | Document | Covers |
 | --- | --- |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Data model, tenant scoping, curriculum authoring |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Hosting on Vercel with Neon |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | Settings, worker, alerts, backups, deleting a learner's data |
 | [docs/TUTOR.md](docs/TUTOR.md) | Lesson tutor, its limits and known weak spots |
 | [docs/GAPS_LEARNING.md](docs/GAPS_LEARNING.md) | Student and teacher features checked against the requirements |

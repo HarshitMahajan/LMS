@@ -214,6 +214,13 @@ describe("teacher revocation", () => {
     }
   });
 
+  it("ends a subscription before the host would cut it off, without revoking access", async () => {
+    const stream = await classStream(tokenFrom(await signIn("usr-teacher")), CLASS, new AbortController().signal, 10, false, 30);
+    const received = await read(stream);
+    expect(received).toContain("connected");
+    expect(received).not.toContain("access-revoked");
+  });
+
   it("signals class changes to an open subscription", async () => {
     const teacher = await signIn("usr-teacher");
     const abort = new AbortController();

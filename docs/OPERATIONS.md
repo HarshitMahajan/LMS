@@ -62,7 +62,7 @@ It prints a link that works once and records it as an operator action in the sch
 role, for a school whose whole safety team is gone. Confirm the request with the school by phone first; the script cannot.
 
 **Audit log.** Admins do not see rows about cases and alerts (`safety.*`), in lists, search or the CSV, because the time of one can
-point to a student. Safety staff see them under "Show safety log". Admins do still see the number of open cases on their overview.
+point to a student. Safety staff see them under "Show safety log".
 
 **Student PINs.** Whoever issues a PIN knows it. Issuing one and signing in with one are both in the audit log. A restricted message is
 never shown again in the student's own session, so a PIN does not open it.
