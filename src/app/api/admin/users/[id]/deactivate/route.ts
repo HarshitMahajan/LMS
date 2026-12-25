@@ -1,0 +1,4 @@
+import { handle, withUser } from "@/server/http";
+import { deactivate } from "@/server/services/admin";
+
+export const POST = handle<{ id: string }>(({ token, params }) => withUser(token, ["school_admin"], (db, user) => deactivate(db, user, params.id)));
