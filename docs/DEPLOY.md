@@ -24,8 +24,8 @@ Import the GitHub repository. Keep the detected Next.js settings and add these e
 | `DATABASE_URL` | Neon's **pooled** connection string (the host contains `-pooler`). Without it data is kept in memory and lost |
 | `CRON_SECRET` | A long random value, such as the output of `openssl rand -hex 32`. Vercel sends it to the scheduled job by itself |
 | `TRUSTED_PROXY_HOPS` | `1` |
-| `DEMO_MODE` | `true` only for a demo. Anyone with the address can then sign in as any demo person and reset the data. Leave it unset for a real school |
-| `DEMO_ACCOUNT_EMAIL`, `DEMO_ACCOUNT_PASSWORD` | Optional, demo only. One sign-in for every role: it opens as school admin, and "View as" in the menu switches |
+| `DEMO_MODE` | `true` only for a demo. Anyone with the address can then sign in as any demo person and reset the data, unless the demo account below is set. Leave it unset for a real school |
+| `DEMO_ACCOUNT_EMAIL`, `DEMO_ACCOUNT_PASSWORD` | Optional, demo only. One sign-in for every role: it opens as school admin, and "View as" in the menu switches. The demo then opens only with it |
 
 Set them for Production. Preview deployments need their own `DATABASE_URL`, pointing at another Neon branch, or they change production data.
 

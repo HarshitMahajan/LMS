@@ -8,6 +8,7 @@ page.on("console", (m) => { if (m.type() === "error") problems.push(m.text().sli
 page.on("pageerror", (e) => problems.push(e.message));
 try {
   await page.goto(`${BASE}/sign-in`);
+  if (await page.getByText("Try the demo").count()) problems.push("the demo picker is still offered");
   await page.getByRole("tab", { name: "Staff" }).click();
   await page.getByLabel("Work email").fill(process.env.E2E_EMAIL ?? "Owner@demo.example");
   await page.getByRole("textbox", { name: "Password" }).fill(process.env.E2E_PASSWORD ?? "test");
@@ -20,7 +21,12 @@ try {
     await page.getByRole("heading", { level: 1 }).waitFor();
     console.log(`ok   ${role}`);
   }
+  await page.getByRole("button", { name: "Reset demo data" }).click();
   await page.screenshot({ path: "tests/e2e/shots/account.png" });
+  const reset = page.waitForResponse((r) => r.url().endsWith("/api/demo/reset"));
+  await page.getByRole("button", { name: "Reset data" }).click();
+  console.log(`reset ${(await reset).status()}`);
+  await page.getByRole("dialog").waitFor({ state: "detached" });
 } catch (e) {
   problems.push(e.message);
   await page.screenshot({ path: "tests/e2e/shots/fail-account.png" });

@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import * as demoLoginRoute from "@/app/api/auth/demo-login/route";
 import * as loginRoute from "@/app/api/auth/login/route";
+import * as resetRoute from "@/app/api/demo/reset/route";
+import * as usersRoute from "@/app/api/demo/users/route";
+import * as meRoute from "@/app/api/me/route";
 import type { Me } from "@/domain/contracts";
-import { setDemoClear } from "@/server/auth";
+import { createAuthSession, setDemoClear } from "@/server/auth";
 import { createSchool } from "@/server/services/accounts";
 import { resetAddressLimits } from "@/server/services/sign-in";
 import { getRepository } from "@/server/store";
@@ -21,6 +25,24 @@ it("opens the demo school as admin, whatever the case of the address", async () 
   const response = await login("owner@DEMO.example", "test");
   expect(response.status).toBe(200);
   expect(response.data as Me).toMatchObject({ user: { role: "school_admin" }, demo: true });
+});
+
+it("is then the only way into the demo", async () => {
+  const pick = (cookie?: string) => call(demoLoginRoute.POST, { cookie, body: { userId: "usr-teacher" } });
+  // Signed in with their own password, not with the demo account.
+  const own = await getRepository().transaction(async (db) => `keystone_session=${await createAuthSession(db, (await db.users.get("usr-teacher"))!, "password")}`);
+  for (const [cookie, status] of [[undefined, 401], [own, 403]] as const) {
+    expect((await pick(cookie)).status).toBe(status);
+    expect((await call(usersRoute.GET, { cookie })).status).toBe(status);
+    expect((await call(resetRoute.POST, { cookie, body: {} })).status).toBe(status);
+  }
+  expect(((await call(meRoute.GET, { cookie: own })).data as Me).demo).toBe(false);
+
+  const shared = (await login("owner@demo.example", "test")).response.headers.get("set-cookie")!.split(";")[0];
+  expect(((await call(meRoute.GET, { cookie: shared })).data as Me).demo).toBe(true);
+  const teacher = await pick(shared);
+  expect(teacher.status).toBe(200);
+  expect((await call(resetRoute.POST, { cookie: teacher.response.headers.get("set-cookie")!.split(";")[0], body: {} })).status).toBe(200);
 });
 
 it("refuses a wrong password, and everything when it is not set up", async () => {

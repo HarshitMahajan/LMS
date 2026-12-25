@@ -1,11 +1,11 @@
 /** Whether demo sign-in may work here. In production it needs DEMO_MODE and a database that holds no school but the demo one. */
 import { createHash, timingSafeEqual } from "node:crypto";
-import { demoEnabled, setDemoClear } from "./auth";
+import { authenticate, demoEnabled, hashToken, setDemoClear } from "./auth";
 import { HttpError } from "./errors";
 import { logError } from "./log";
 import { getRepository } from "./store";
 import { DEMO_SCHOOL_ID } from "./store/seed";
-import type { UserRecord } from "./store/types";
+import type { AuthSession, UserRecord } from "./store/types";
 
 const RECHECK_MS = 10_000;
 let checkedAt = 0;
@@ -29,7 +29,22 @@ export async function requireDemo(): Promise<void> {
   if (!demoEnabled()) throw new HttpError(403, "Demo sign-in is turned off on this deployment.");
 }
 
-export const canSwitchRole = (user: Pick<UserRecord, "schoolId">) => demoEnabled() && user.schoolId === DEMO_SCHOOL_ID;
+/** With a shared demo account set up, the demo opens only through it: no picker, and nothing for people who are not signed in with it. */
+export const demoLocked = () => Boolean(process.env.DEMO_ACCOUNT_EMAIL?.trim() && process.env.DEMO_ACCOUNT_PASSWORD);
+
+export const canSwitchRole = (user: Pick<UserRecord, "schoolId">, method: AuthSession["method"] | undefined) =>
+  demoEnabled() && user.schoolId === DEMO_SCHOOL_ID && (method === "demo" || !demoLocked());
+
+/** For the demo routes: choosing a person, listing them and resetting. */
+export async function requireDemoAccess(token: string | null): Promise<void> {
+  await requireDemo();
+  if (!demoLocked()) return;
+  const method = await getRepository().transaction(async (db) => {
+    await authenticate(db, token);
+    return (await db.authSessions.get(hashToken(token!)))?.method;
+  });
+  if (method !== "demo") throw new HttpError(403, "Sign in with the demo account to do that.");
+}
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 

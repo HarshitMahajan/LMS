@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireDemo } from "@/server/demo";
+import { requireDemoAccess } from "@/server/demo";
 import { HttpError } from "@/server/errors";
 import { handle, readBody } from "@/server/http";
 import { start } from "@/server/services/sign-in";
@@ -13,7 +13,7 @@ const DEMO_SCHOOL = DEMO_SCHOOL_ID;
 
 /** DEMO ONLY: signs in as a seeded account without a password. */
 export const POST = handle(async ({ req, token: previous }) => {
-  await requireDemo();
+  await requireDemoAccess(previous);
   const { userId } = await readBody(req, body);
   const signedIn = await getRepository().transaction(async (db) => {
     const user = await db.users.get(userId);

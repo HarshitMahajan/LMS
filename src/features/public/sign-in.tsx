@@ -4,12 +4,12 @@ import { useState } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { NativeSelect } from "@/components/base/select/select-native";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Modal } from "@/components/ui/overlay";
 import { Empty, ErrorState, Loading } from "@/components/ui/states";
 import type { User } from "@/domain/contracts";
 import { ROLES, type Role } from "@/domain/enums";
 import { Alert } from "@/features/auth/alert";
 import { SignInForms, enter } from "@/features/auth/sign-in-forms";
+import { ResetDemo } from "@/features/auth/reset-demo";
 import { api } from "@/lib/api";
 import { useQuery } from "@/lib/use-query";
 import { PublicPage } from "./site-frame";
@@ -52,7 +52,6 @@ function DemoAccounts() {
   const [failure, setFailure] = useState("");
   const [status, setStatus] = useState("");
   const [confirmReset, setConfirmReset] = useState(false);
-  const [resetting, setResetting] = useState(false);
 
   async function signIn(id: string) {
     setBusy(id);
@@ -63,21 +62,6 @@ function DemoAccounts() {
       setFailure(e instanceof Error ? e.message : "Sign-in failed.");
       setBusy(null);
     }
-  }
-
-  async function reset() {
-    setResetting(true);
-    setFailure("");
-    setStatus("");
-    try {
-      await api.resetDemo();
-      await refetch();
-      setStatus("Demo data was reset to its starting state.");
-    } catch (e) {
-      setFailure(e instanceof Error ? e.message : "Reset failed.");
-    }
-    setResetting(false);
-    setConfirmReset(false);
   }
 
   const active = data?.filter((u) => u.active) ?? [];
@@ -98,22 +82,9 @@ function DemoAccounts() {
       })}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-secondary pt-6">
         <p className="text-sm text-tertiary">Want a clean start? Resetting discards changes made in the demo.</p>
-        <Button color="secondary" onClick={() => setConfirmReset(true)}>Reset demo data</Button>
+        <Button color="secondary" onClick={() => { setStatus(""); setConfirmReset(true); }}>Reset demo data</Button>
       </div>
-      <Modal
-        isOpen={confirmReset}
-        onOpenChange={(open) => !resetting && setConfirmReset(open)}
-        title="Reset demo data?"
-        description="Everything changed in this demo returns to its starting state."
-        footer={
-          <>
-            <Button color="secondary" onClick={() => setConfirmReset(false)} isDisabled={resetting}>Cancel</Button>
-            <Button color="primary-destructive" onClick={reset} isLoading={resetting} showTextWhileLoading>Reset data</Button>
-          </>
-        }
-      >
-        <p className="text-sm text-tertiary">Assignments, answers, imports and requests created during the demo will be removed for everyone using this demo server.</p>
-      </Modal>
+      <ResetDemo isOpen={confirmReset} onOpenChange={setConfirmReset} onDone={async () => { await refetch(); setStatus("Demo data was reset to its starting state."); }} />
     </section>
   );
 }

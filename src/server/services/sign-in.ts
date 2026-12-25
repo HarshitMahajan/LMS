@@ -98,7 +98,7 @@ const NOBODY = "none";
 export async function start(db: Database, user: UserRecord, method: AuthSession["method"], previousToken: string | null): Promise<SignedIn> {
   await db.scope(user.schoolId);
   const [token, dto, home] = await Promise.all([createAuthSession(db, user, method, previousToken), userDto(db, user), school(db, user.schoolId)]);
-  return { token, me: { user: dto, schoolName: home.name, demo: canSwitchRole(user) } };
+  return { token, me: { user: dto, schoolName: home.name, demo: canSwitchRole(user, method) } };
 }
 
 /** Runs the same steps whether or not the account exists. The slow hash check happens between two short transactions. */

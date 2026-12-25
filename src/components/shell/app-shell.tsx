@@ -4,6 +4,7 @@ import { useEffect, useState, type FC, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut01, Menu02 } from "@untitledui/icons";
+import { Button } from "@/components/base/buttons/button";
 import { ButtonUtility } from "@/components/base/buttons/button-utility";
 import { NativeSelect } from "@/components/base/select/select-native";
 import { Logo } from "@/components/shell/logo";
@@ -11,6 +12,7 @@ import { Slideout } from "@/components/ui/overlay";
 import { ErrorState, Loading } from "@/components/ui/states";
 import type { Me } from "@/domain/contracts";
 import type { Role } from "@/domain/enums";
+import { ResetDemo } from "@/features/auth/reset-demo";
 import { api } from "@/lib/api";
 import { useQuery } from "@/lib/use-query";
 import { cx } from "@/utils/cx";
@@ -54,6 +56,7 @@ const VIEWS: { value: Role; label: string }[] = [
 function RoleSwitch({ role }: { role: Role }) {
   const [target, setTarget] = useState(role);
   const [failure, setFailure] = useState("");
+  const [resetting, setResetting] = useState(false);
   async function change(next: Role) {
     setTarget(next);
     setFailure("");
@@ -72,6 +75,8 @@ function RoleSwitch({ role }: { role: Role }) {
     <div>
       <NativeSelect label="View as" size="sm" value={target} options={VIEWS} disabled={target !== role} onChange={(e) => void change(e.target.value as Role)} />
       <p role="alert" className="text-sm text-error-primary">{failure}</p>
+      <Button color="link-gray" size="sm" className="mt-3" onClick={() => setResetting(true)}>Reset demo data</Button>
+      <ResetDemo isOpen={resetting} onOpenChange={setResetting} onDone={() => window.location.assign(homeFor(role))} />
     </div>
   );
 }
